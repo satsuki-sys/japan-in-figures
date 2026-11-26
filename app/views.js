@@ -1,303 +1,442 @@
-// Page renderers for Japan in Figures. Each route is a hash link, so every
-// page is reachable by a link and works from the site's own files alone.
-import {
-  AGE_STRUCTURE, COUNTRY, CPI, ECONOMY_FACTS, ENERGY_MIX, GDP_GROWTH,
-  HEADLINE, KEY_FINDINGS, POPULATION_SERIES, PREFECTURES, SECTORS,
-  SOCIETY_FACTS, SOURCES, TRADE, UNEMPLOYMENT,
-} from './data.js';
-import { drawBarChart, drawHorizontalBars, drawLineChart, drawStackedBar } from './charts.js';
-
-const $ = (sel, root) => (root || document).querySelector(sel);
-
-function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
+// Japan in Figures — page views. Each page is a render function returning HTML
+// plus a mount function that draws its charts and wires its controls.
+import { KPIS, FINDINGS, POPULATION_SERIES, AGE_STRUCTURE_2024, PREFECTURES, ECONOMY_SERIES, SECTORS, TRADE_2024, ENERGY_MIX, ECONOMY_FACTS, SOCIETY, BIRTHS_DEATHS, SOURCES } from './data.js';
+import { drawLineChart, drawBarChart, drawHorizontalBars, drawStackedBar, drawDonut } from './charts.js';
 
 function kpiCards() {
-  return '<section class="kpis" aria-label="Headline figures">' + HEADLINE.map((h) =>
-    '<article class="kpi"><p class="kpi-label">' + esc(h.label) + '</p>' +
-    '<p class="kpi-value">' + esc(h.value) + '</p>' +
-    '<p class="kpi-note">' + esc(h.note) + ' · ' + esc(h.source) + '</p></article>').join('') + '</section>';
+  return KPIS.map((k) => `
+    <article class="kpi" data-kpi="${k.key}">
+      <p class="kpi-label">${k.label}</p>
+      <p class="kpi-value">${k.value}</p>
+      <p class="kpi-note">${k.note}</p>
+      <p class="kpi-source">Source: ${k.source}</p>
+    </article>`).join('');
 }
 
-function sourceLine(text) {
-  return '<p class="source">Source: ' + esc(text) + '</p>';
+function sectionCards() {
+  const cards = [
+    { route: 'population', title: 'Population', body: 'Fifteen years of decline, the age pyramid, and the ten biggest prefectures.', stat: '123.8m people · 2024' },
+    { route: 'economy', title: 'Economy', body: 'Growth, jobs, prices, trade and the energy mix behind a $4 trillion economy.', stat: '$4.03tn GDP · 2024' },
+    { route: 'society', title: 'Society & health', body: 'Long lives, few births, and a death toll that outruns births two to one.', stat: '84.0 years · life expectancy' },
+    { route: 'data', title: 'Data & sources', body: 'Every table on the site in one place, searchable, with nine named sources.', stat: '9 sources · all figures dated' },
+  ];
+  return cards.map((c) => `
+    <a class="section-card" href="#/${c.route}">
+      <h3>${c.title}</h3>
+      <p>${c.body}</p>
+      <p class="section-stat">${c.stat} <span aria-hidden="true">→</span></p>
+    </a>`).join('');
 }
 
-function factTable(rows) {
-  return '<table class="facts"><thead><tr><th>Indicator</th><th>Value</th><th>Year</th><th>Source</th></tr></thead><tbody>' +
-    rows.map((r) => '<tr><td>' + esc(r.label) + '</td><td class="num">' + esc(r.value) + '</td><td class="num">' + esc(r.year) + '</td><td>' + esc(r.source) + '</td></tr>').join('') +
-    '</tbody></table>';
+export function renderOverview() {
+  return `
+  <section class="hero">
+    <p class="eyebrow">National statistics · Japan · Updated November 2026</p>
+    <h1>Japan in Figures</h1>
+    <p class="lede">Japan, counted. Six headline numbers, the trends behind them, and the sources for every figure — on one site, with nothing to download.</p>
+  </section>
+  <section class="kpi-grid" aria-label="Headline indicators">${kpiCards()}</section>
+  <section class="card">
+    <div class="card-head">
+      <h2>Japan at a glance</h2>
+      <div class="toggle" role="group" aria-label="Choose a series">
+        <button type="button" class="toggle-btn active" data-chart="population">Population</button>
+        <button type="button" class="toggle-btn" data-chart="growth">GDP growth</button>
+        <button type="button" class="toggle-btn" data-chart="inflation">Inflation</button>
+      </div>
+    </div>
+    <canvas id="overview-chart" class="chart" height="260" aria-label="Chart of the selected series"></canvas>
+    <p class="chart-caption" id="overview-caption">Population, millions, 2010–2024. Source: Statistics Bureau of Japan.</p>
+  </section>
+  <section>
+    <h2>Four things the numbers say</h2>
+    <div class="findings">
+      ${FINDINGS.map((f, i) => `<article class="finding"><p class="finding-num">${i + 1}</p><h3>${f.title}</h3><p>${f.body}</p></article>`).join('')}
+    </div>
+  </section>
+  <section>
+    <h2>Explore the numbers</h2>
+    <div class="section-grid">${sectionCards()}</div>
+  </section>`;
 }
 
-// ---- Home -----------------------------------------------------------------
-function renderHome(root) {
-  root.innerHTML =
-    '<section class="hero"><p class="eyebrow">Japan · 日本 · National statistics, plainly told</p>' +
-    '<h1>Japan in Figures</h1>' +
-    '<p class="lede">One country, counted. Population, the economy, health and daily life — ' +
-    'real figures from Japan’s own statistical offices, with the source and year on every number.</p>' +
-    '<p class="hero-meta">' + COUNTRY.prefectures + ' prefectures · ' + COUNTRY.islands.toLocaleString('en-US') + ' islands · ' +
-    COUNTRY.areaKm2.toLocaleString('en-US') + ' km² · Capital ' + esc(COUNTRY.capital) + ' · Updated ' + esc(COUNTRY.updated) + '</p></section>' +
-    kpiCards() +
-    '<section class="panel"><div class="panel-head"><h2 id="chart-title">Population is falling</h2>' +
-    '<div class="toggle" role="group" aria-label="Choose chart">' +
-    '<button data-chart="population" class="active" type="button">Population</button>' +
-    '<button data-chart="growth" type="button">GDP growth</button>' +
-    '<button data-chart="cpi" type="button">Inflation</button></div></div>' +
-    '<canvas id="home-chart" data-height="280" aria-label="Chart"></canvas>' +
-    '<p class="source" id="chart-source">Source: Statistics Bureau of Japan, Population Estimates and Census. Census years: 2010, 2015, 2020.</p></section>' +
-    '<section class="panel"><h2>What the numbers say</h2><div class="findings">' +
-    KEY_FINDINGS.map((f) => '<article><h3>' + esc(f.title) + '</h3><p>' + esc(f.body) + '</p></article>').join('') +
-    '</div></section>' +
-    '<section class="panel"><h2>Explore the data</h2><nav class="cards">' +
-    '<a href="#/population"><strong>Population</strong><span>Trend since 2010, age structure, all 10 largest prefectures.</span></a>' +
-    '<a href="#/economy"><strong>Economy</strong><span>Growth, jobs, prices, trade and the energy mix.</span></a>' +
-    '<a href="#/society"><strong>Society &amp; health</strong><span>How long people live, births, and schooling.</span></a>' +
-    '<a href="#/data"><strong>Data &amp; sources</strong><span>Every table in one place, with sources to check.</span></a>' +
-    '</nav></section>';
-
-  const chart = $('#home-chart', root);
-  const titles = {
-    population: 'Population is falling',
-    growth: 'Growth stalled in 2024',
-    cpi: 'Prices stayed above 2%',
-  };
-  const sources = {
-    population: 'Source: Statistics Bureau of Japan, Population Estimates and Census. Census years: 2010, 2015, 2020.',
-    growth: 'Source: IMF, World Economic Outlook, October 2025. Real GDP growth, percent per year.',
-    cpi: 'Source: Statistics Bureau of Japan, Consumer Price Index, all items, annual average.',
-  };
-  function draw(which) {
-    if (which === 'population') drawLineChart(chart, POPULATION_SERIES, { unit: ' m', color: '#2b3a67' });
-    if (which === 'growth') drawBarChart(chart, GDP_GROWTH, { unit: '%', color: '#1f7a6d' });
-    if (which === 'cpi') drawBarChart(chart, CPI, { unit: '%', color: '#c2402a' });
-    $('#chart-title', root).textContent = titles[which];
-    $('#chart-source', root).textContent = sources[which];
-  }
-  draw('population');
-  root.querySelectorAll('.toggle button').forEach((b) => {
-    b.addEventListener('click', () => {
-      root.querySelectorAll('.toggle button').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      draw(b.getAttribute('data-chart'));
-    });
-  });
-}
-
-// ---- Population ------------------------------------------------------------
-function renderPopulation(root) {
-  const rows = PREFECTURES.map((p, i) => {
-    const density = Math.round((p.population * 1000000) / p.area);
-    const share = ((p.population / 123.8) * 100).toFixed(1);
-    return '<tr data-name="' + esc(p.name.toLowerCase()) + '"><td class="num">' + (i + 1) + '</td><td>' + esc(p.name) +
-      '</td><td class="num">' + p.population.toFixed(2) + '</td><td class="num">' + share + '%</td><td class="num">' +
-      density.toLocaleString('en-US') + '</td><td>' + esc(p.capital) + '</td></tr>';
-  }).join('');
-  root.innerHTML =
-    '<section class="hero slim"><p class="eyebrow">Population</p><h1>123.8 million people, and fewer every year</h1>' +
-    '<p class="lede">Japan peaked at 128.06 million in the 2010 census. Fourteen years on it has ' +
-    'lost 4.26 million people — and the 65-and-over share has passed 29%.</p></section>' +
-    '<section class="panel"><h2>Population, 2010–2024</h2>' +
-    '<canvas id="pop-chart" data-height="280"></canvas>' +
-    sourceLine('Statistics Bureau of Japan, Population Estimates (1 October) and Census. Census years: 2010, 2015, 2020.') + '</section>' +
-    '<section class="panel"><h2>Who is Japan in 2024?</h2>' +
-    '<canvas id="age-chart" data-height="110"></canvas>' +
-    '<p class="age-note">0–14: 13.83 million · 15–64: 73.55 million · 65+: 36.24 million</p>' +
-    sourceLine('Statistics Bureau of Japan, Population Estimates, 1 October 2024.') + '</section>' +
-    '<section class="panel"><div class="panel-head"><h2>Ten largest prefectures</h2>' +
-    '<label class="filter">Filter <input id="pref-filter" type="search" placeholder="Type a prefecture…" aria-label="Filter prefectures"></label></div>' +
-    '<p class="hint">Tap a column heading to sort. Tap a row to see its share of Japan.</p>' +
-    '<div class="table-wrap"><table id="pref-table" class="sortable"><thead><tr>' +
-    '<th data-key="rank">#</th><th data-key="name">Prefecture</th><th data-key="pop">Population (m)</th>' +
-    '<th data-key="share">Share of Japan</th><th data-key="density">People per km²</th><th data-key="capital">Capital</th>' +
-    '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<p class="detail" id="pref-detail">Tap a row above to see a prefecture in context.</p>' +
-    sourceLine('Statistics Bureau of Japan, Population Estimates, 1 October 2024; areas from the Geospatial Information Authority of Japan.') + '</section>';
-
-  drawLineChart($('#pop-chart', root), POPULATION_SERIES, { unit: ' m', color: '#2b3a67' });
-  drawStackedBar($('#age-chart', root), AGE_STRUCTURE);
-
-  const table = $('#pref-table', root);
-  const tbody = table.querySelector('tbody');
-  let sortKey = 'rank';
-  let sortDir = 1;
-  const data = PREFECTURES.map((p, i) => ({
-    rank: i + 1, name: p.name, pop: p.population,
-    share: (p.population / 123.8) * 100,
-    density: Math.round((p.population * 1000000) / p.area), capital: p.capital,
-  }));
-  function renderRows(list) {
-    tbody.innerHTML = list.map((p) =>
-      '<tr data-name="' + esc(p.name.toLowerCase()) + '"><td class="num">' + p.rank + '</td><td>' + esc(p.name) +
-      '</td><td class="num">' + p.pop.toFixed(2) + '</td><td class="num">' + p.share.toFixed(1) + '%</td><td class="num">' +
-      p.density.toLocaleString('en-US') + '</td><td>' + esc(p.capital) + '</td></tr>').join('');
-  }
-  table.querySelectorAll('th').forEach((th) => {
-    th.addEventListener('click', () => {
-      const key = th.getAttribute('data-key');
-      if (key === sortKey) {
-        sortDir = -sortDir;
-      } else {
-        // First click on a number column shows the largest first; on a name
-        // column it shows A to Z. Clicking again reverses it.
-        sortDir = key === 'name' || key === 'capital' ? 1 : -1;
-      }
-      sortKey = key;
-      const sorted = [...data].sort((a, b) => {
-        const av = a[key]; const bv = b[key];
-        return (typeof av === 'string' ? av.localeCompare(bv) : av - bv) * sortDir;
-      });
-      renderRows(sorted);
-      $('#pref-filter', root).value = '';
-    });
-  });
-  $('#pref-filter', root).addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    tbody.querySelectorAll('tr').forEach((tr) => {
-      tr.style.display = tr.getAttribute('data-name').includes(q) ? '' : 'none';
-    });
-  });
-  tbody.addEventListener('click', (e) => {
-    const tr = e.target.closest('tr');
-    if (!tr) return;
-    const p = data.find((d) => d.name.toLowerCase() === tr.getAttribute('data-name'));
-    if (!p) return;
-    $('#pref-detail', root).textContent =
-      p.name + ': ' + p.pop.toFixed(2) + ' million people — ' + p.share.toFixed(1) +
-      '% of Japan, ranked #' + p.rank + ' of 47 prefectures, at ' +
-      p.density.toLocaleString('en-US') + ' people per km². Capital: ' + p.capital + '.';
-  });
-}
-
-// ---- Economy ---------------------------------------------------------------
-function renderEconomy(root) {
-  root.innerHTML =
-    '<section class="hero slim"><p class="eyebrow">Economy</p><h1>The world’s fourth-largest economy</h1>' +
-    '<p class="lede">Japan’s nominal GDP was $4.03 trillion in 2024. Growth has been flat, prices have ' +
-    'risen three years running, and the public debt is the highest among large economies.</p></section>' +
-    '<section class="panel"><div class="panel-head"><h2 id="econ-title">Real GDP growth, 2020–2024</h2>' +
-    '<div class="toggle" role="group" aria-label="Choose indicator">' +
-    '<button data-metric="growth" class="active" type="button">Growth</button>' +
-    '<button data-metric="unemployment" type="button">Unemployment</button>' +
-    '<button data-metric="cpi" type="button">Inflation</button></div></div>' +
-    '<canvas id="econ-chart" data-height="280"></canvas>' +
-    '<p class="source" id="econ-source">Source: IMF, World Economic Outlook, October 2025.</p></section>' +
-    '<section class="panel"><h2>What Japan makes and sells</h2>' +
-    '<div class="split"><div><h3>Share of the economy, 2023</h3>' +
-    '<canvas id="sector-chart" data-height="140"></canvas>' +
-    sourceLine('World Bank, World Development Indicators.') + '</div>' +
-    '<div><h3>Goods trade, 2024</h3><p class="big">Exports ¥' + TRADE.exports.toFixed(1) + ' tn<br>Imports ¥' + TRADE.imports.toFixed(1) + ' tn<br>' +
-    'Balance ¥' + TRADE.balance.toFixed(1) + ' tn</p>' +
-    sourceLine('Ministry of Finance, Trade Statistics of Japan.') + '</div></div></section>' +
-    '<section class="panel"><h2>Electricity: where it comes from</h2>' +
-    '<canvas id="energy-chart" data-height="140"></canvas>' +
-    sourceLine('Agency for Natural Resources and Energy, fiscal 2023 generation mix.') + '</section>' +
-    '<section class="panel"><h2>Economy in numbers</h2>' + factTable(ECONOMY_FACTS) + '</section>';
-
-  const chart = $('#econ-chart', root);
-  const titles = {
-    growth: 'Real GDP growth, 2020–2024',
-    unemployment: 'Unemployment rate, 2020–2024',
-    cpi: 'Consumer price inflation, 2020–2024',
-  };
-  const sources = {
-    growth: 'Source: IMF, World Economic Outlook, October 2025. Percent change per year.',
-    unemployment: 'Source: Statistics Bureau of Japan, Labour Force Survey, annual average.',
-    cpi: 'Source: Statistics Bureau of Japan, Consumer Price Index, all items, annual average.',
-  };
-  function draw(which) {
-    if (which === 'growth') drawBarChart(chart, GDP_GROWTH, { unit: '%', color: '#1f7a6d' });
-    if (which === 'unemployment') drawBarChart(chart, UNEMPLOYMENT, { unit: '%', color: '#2b3a67' });
-    if (which === 'cpi') drawBarChart(chart, CPI, { unit: '%', color: '#c2402a' });
-    $('#econ-title', root).textContent = titles[which];
-    $('#econ-source', root).textContent = sources[which];
-  }
-  draw('growth');
-  root.querySelectorAll('.toggle button').forEach((b) => {
-    b.addEventListener('click', () => {
-      root.querySelectorAll('.toggle button').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      draw(b.getAttribute('data-metric'));
-    });
-  });
-  drawHorizontalBars($('#sector-chart', root), SECTORS.map((s) => ({ label: s.sector, value: s.share, display: s.share.toFixed(1) + '%' })), { labelWidth: 190, colors: ['#1f7a6d', '#2b3a67', '#c2402a'] });
-  drawHorizontalBars($('#energy-chart', root), ENERGY_MIX.map((s) => ({ label: s.source, value: s.share, display: s.share.toFixed(1) + '%' })), { labelWidth: 120, colors: ['#6b7280', '#1f7a6d', '#d9a441'] });
-}
-
-// ---- Society ----------------------------------------------------------------
-function renderSociety(root) {
-  root.innerHTML =
-    '<section class="hero slim"><p class="eyebrow">Society &amp; health</p><h1>The longest-lived large country</h1>' +
-    '<p class="lede">Japanese babies born in 2023 can expect 84.0 years of life — the longest of any ' +
-    'large country. At the same time, births fell to 720,988 in 2024, the fewest on record.</p></section>' +
-    '<section class="panel"><h2>Society in numbers</h2>' + factTable(SOCIETY_FACTS) + '</section>' +
-    '<section class="panel"><h2>Births and deaths, 2024</h2>' +
-    '<div class="split"><div><p class="big">720,988<br><span>babies born</span></p></div>' +
-    '<div><p class="big">1,618,684<br><span>people died</span></p></div>' +
-    '<div><p class="big">−897,696<br><span>natural change</span></p></div></div>' +
-    '<p>Deaths outnumbered births by nearly 900,000 in a single year — the gap that drives the population fall.</p>' +
-    sourceLine('Ministry of Health, Labour and Welfare, Vital Statistics 2024.') + '</section>' +
-    '<section class="panel"><h2>Reading these numbers</h2><ul class="notes">' +
-    '<li>Life expectancy is a period measure: it assumes a baby born today lives through today’s death rates at every age.</li>' +
-    '<li>The fertility rate of 1.20 means 120 children per 100 women over a lifetime at current rates — well below the 2.1 needed to replace the population.</li>' +
-    '<li>Median age 49.5 means half of Japan is older than 49.5 — the highest median age of any country with more than 10 million people.</li>' +
-    '</ul></section>';
-}
-
-// ---- Data & sources ---------------------------------------------------------
-function renderData(root) {
-  root.innerHTML =
-    '<section class="hero slim"><p class="eyebrow">Data &amp; sources</p><h1>Every table, every source</h1>' +
-    '<p class="lede">All the figures on this site in one place. Type in the box to filter every table at once.</p></section>' +
-    '<section class="panel"><label class="filter">Search all tables <input id="data-search" type="search" placeholder="Try “GDP”, “Tokyo”, “2024”…"></label>' +
-    '<h2>Headline indicators</h2><div class="table-wrap"><table class="facts" id="t-headline"><thead><tr><th>Indicator</th><th>Value</th><th>Year</th><th>Source</th></tr></thead><tbody>' +
-    HEADLINE.map((h) => '<tr><td>' + esc(h.label) + '</td><td class="num">' + esc(h.value) + '</td><td class="num">' + esc(h.note) + '</td><td>' + esc(h.source) + '</td></tr>').join('') +
-    '</tbody></table></div>' +
-    '<h2>Population by year</h2><div class="table-wrap"><table class="facts" id="t-pop"><thead><tr><th>Year</th><th>Population (millions)</th><th>Note</th></tr></thead><tbody>' +
-    POPULATION_SERIES.map((p) => '<tr><td class="num">' + p.year + '</td><td class="num">' + p.value.toFixed(2) + '</td><td>' + (p.census ? 'Census' : '1 October estimate') + '</td></tr>').join('') +
-    '</tbody></table></div>' +
-    '<h2>Economy</h2><div class="table-wrap">' + factTable(ECONOMY_FACTS) + '</div>' +
-    '<h2>Society</h2><div class="table-wrap">' + factTable(SOCIETY_FACTS) + '</div></section>' +
-    '<section class="panel"><h2>Sources</h2><ul class="sources">' +
-    SOURCES.map((s) => '<li><strong>' + esc(s.publisher) + '</strong> — ' + esc(s.what) + ' <span class="url">' + esc(s.url) + '</span></li>').join('') +
-    '</ul><p class="note">Figures are rounded for display; where sources disagree slightly, the figure shown follows the source named on its row. No figure on this site was fetched from the internet — everything is stored in the site’s own files.</p></section>';
-
-  $('#data-search', root).addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    root.querySelectorAll('tbody tr').forEach((tr) => {
-      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
-  });
-}
-
-// ---- About ------------------------------------------------------------------
-function renderAbout(root) {
-  root.innerHTML =
-    '<section class="hero slim"><p class="eyebrow">About</p><h1>How this site is made</h1>' +
-    '<p class="lede">Japan in Figures is an independent statistics site. It is not affiliated with ' +
-    'any government office; it quotes their published figures and names them.</p></section>' +
-    '<section class="panel"><h2>Method</h2><ul class="notes">' +
-    '<li>Population figures are the Statistics Bureau’s 1 October estimates and census counts.</li>' +
-    '<li>GDP, growth and debt come from the IMF World Economic Outlook, October 2025.</li>' +
-    '<li>Life expectancy, sector shares and the energy mix come from the World Bank and the ministries named on each figure.</li>' +
-    '<li>Money is shown in the currency the source uses — dollars for IMF figures, yen for trade.</li>' +
-    '<li>Figures are rounded to one or two decimals; shares may not add to 100% because of rounding.</li>' +
-    '</ul></section>' +
-    '<section class="panel"><h2>What this site does not do</h2><ul class="notes">' +
-    '<li>It sends no data anywhere and loads nothing from the internet — it works offline, from its own files.</li>' +
-    '<li>It makes no forecasts. Where a trend is described, it is the published past, not a prediction.</li>' +
-    '</ul></section>' +
-    '<section class="panel"><h2>Sources</h2><ul class="sources">' +
-    SOURCES.map((s) => '<li><strong>' + esc(s.publisher) + '</strong> — ' + esc(s.what) + '</li>').join('') +
-    '</ul></section>';
-}
-
-export const ROUTES = {
-  '/': { title: 'Japan in Figures — national statistics', render: renderHome },
-  '/population': { title: 'Population — Japan in Figures', render: renderPopulation },
-  '/economy': { title: 'Economy — Japan in Figures', render: renderEconomy },
-  '/society': { title: 'Society & health — Japan in Figures', render: renderSociety },
-  '/data': { title: 'Data & sources — Japan in Figures', render: renderData },
-  '/about': { title: 'About — Japan in Figures', render: renderAbout },
+const OVERVIEW_CHARTS = {
+  population: { draw: () => drawLineChart('overview-chart', POPULATION_SERIES, {}), caption: 'Population, millions, 2010–2024. Source: Statistics Bureau of Japan.' },
+  growth: { draw: () => drawBarChart('overview-chart', ECONOMY_SERIES.growth, {}), caption: 'Real GDP growth, % per year, 2015–2024. The 2020 bar is the pandemic crash (−4.2%). Source: Cabinet Office.' },
+  inflation: { draw: () => drawBarChart('overview-chart', ECONOMY_SERIES.inflation, { colour: '#c73e2c' }), caption: 'Consumer price inflation, % per year, 2015–2024. Source: Statistics Bureau of Japan.' },
 };
+
+export function mountOverview() {
+  const buttons = document.querySelectorAll('#app [data-chart]');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.getAttribute('data-chart');
+      OVERVIEW_CHARTS[key].draw();
+      document.getElementById('overview-caption').textContent = OVERVIEW_CHARTS[key].caption;
+    });
+  });
+  OVERVIEW_CHARTS.population.draw();
+}
+
+function prefectureRows(rows) {
+  return rows.map((p) => `
+    <tr data-pref="${p.name}" tabindex="0">
+      <td>${p.name}</td>
+      <td>${p.capital}</td>
+      <td>${p.region}</td>
+      <td class="num">${p.population.toFixed(2)}</td>
+      <td class="num">${p.share.toFixed(1)}%</td>
+      <td class="num">${p.density.toLocaleString('en-US')}</td>
+    </tr>`).join('');
+}
+
+export function renderPopulation() {
+  return `
+  <section class="page-head">
+    <p class="eyebrow">Population</p>
+    <h1>A country getting smaller — and older</h1>
+    <p class="lede">Japan's population has fallen every year since 2011. The decline is now about half a million people a year, and the age balance keeps tipping toward the old.</p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Population, 2010–2024</h2><span class="tag">millions</span></div>
+    <canvas id="pop-trend" class="chart" height="280" aria-label="Population trend chart"></canvas>
+    <p class="chart-caption">Total population, 1 October each year. 128.1m in 2010 → 123.8m in 2024. Source: Statistics Bureau of Japan.</p>
+  </section>
+  <div class="two-col">
+    <section class="card">
+      <h2>Who lives here, 2024</h2>
+      <canvas id="age-bar" class="chart chart-short" height="120" aria-label="Age structure stacked bar"></canvas>
+      <ul class="legend">
+        ${AGE_STRUCTURE_2024.map((a) => `<li><span class="swatch" style="background:${a.colour}"></span>${a.group} — <strong>${a.share.toFixed(1)}%</strong></li>`).join('')}
+      </ul>
+      <p class="note">29.3% aged 65+ is the highest share in the world. For every 100 working-age people there are about 49 children and older people to support. Source: Statistics Bureau of Japan.</p>
+    </section>
+    <section class="card">
+      <h2>Reading the trend</h2>
+      <ul class="bullets">
+        <li><strong>2011</strong> — the first year-on-year fall, after the 2011 earthquake and a fertility rate already below 1.4.</li>
+        <li><strong>2015–2019</strong> — the fall steadies at roughly 200,000 a year.</li>
+        <li><strong>2020–2024</strong> — the fall doubles, then doubles again: 2024 loses about 550,000 people.</li>
+        <li><strong>What drives it</strong> — deaths now outnumber births by about 900,000 a year; migration offsets only a small part.</li>
+      </ul>
+    </section>
+  </div>
+  <section class="card">
+    <div class="card-head">
+      <h2>Ten biggest prefectures, 2024</h2>
+      <label class="filter-label">Filter <input id="pref-filter" type="search" placeholder="Type a prefecture, capital or region…" aria-label="Filter prefectures"></label>
+    </div>
+    <p class="note">Click a column heading to sort. Click a row for its detail.</p>
+    <div class="table-wrap">
+      <table id="pref-table">
+        <thead><tr>
+          <th><button type="button" class="sort-btn" data-sort="name">Prefecture</button></th>
+          <th><button type="button" class="sort-btn" data-sort="capital">Capital</button></th>
+          <th><button type="button" class="sort-btn" data-sort="region">Region</button></th>
+          <th><button type="button" class="sort-btn" data-sort="population">Population (m)</button></th>
+          <th><button type="button" class="sort-btn" data-sort="share">Share</button></th>
+          <th><button type="button" class="sort-btn" data-sort="density">Density / km²</button></th>
+        </tr></thead>
+        <tbody id="pref-body">${prefectureRows(PREFECTURES)}</tbody>
+      </table>
+    </div>
+    <div id="pref-detail" class="detail" aria-live="polite">
+      <p class="detail-empty">Select a prefecture above to see its detail.</p>
+    </div>
+    <p class="chart-caption">Populations are 2024 estimates; density uses GSI areas. Source: Statistics Bureau of Japan; Geospatial Information Authority of Japan.</p>
+  </section>`;
+}
+
+export function mountPopulation() {
+  drawLineChart('pop-trend', POPULATION_SERIES, {});
+  drawStackedBar('age-bar', AGE_STRUCTURE_2024);
+  const body = document.getElementById('pref-body');
+  const detail = document.getElementById('pref-detail');
+  const filter = document.getElementById('pref-filter');
+  let rows = [...PREFECTURES];
+  let sortKey = 'population';
+  let sortDir = -1;
+  function apply() {
+    const q = filter.value.trim().toLowerCase();
+    const shown = rows.filter((p) => !q || [p.name, p.capital, p.region].join(' ').toLowerCase().includes(q));
+    body.innerHTML = prefectureRows(shown);
+    if (shown.length === 0) body.innerHTML = '<tr><td colspan="6">No prefecture matches that filter.</td></tr>';
+  }
+  function sortBy(key) {
+    if (sortKey === key) sortDir = -sortDir;
+    else { sortKey = key; sortDir = key === 'name' || key === 'capital' || key === 'region' ? 1 : -1; }
+    const num = (p) => p[key];
+    rows.sort((a, b) => (typeof a[key] === 'string' ? String(a[key]).localeCompare(String(b[key])) : num(a) - num(b)) * sortDir);
+    document.querySelectorAll('.sort-btn').forEach((b) => b.classList.remove('sorted'));
+    document.querySelector(`[data-sort="${key}"]`).classList.add('sorted');
+    apply();
+  }
+  document.querySelectorAll('.sort-btn').forEach((b) => b.addEventListener('click', () => sortBy(b.getAttribute('data-sort'))));
+  document.querySelector('[data-sort="population"]').classList.add('sorted');
+  filter.addEventListener('input', apply);
+  body.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-pref]');
+    if (tr) showDetail(tr.getAttribute('data-pref'));
+  });
+  body.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const tr = e.target.closest('tr[data-pref]');
+    if (tr) showDetail(tr.getAttribute('data-pref'));
+  });
+  function showDetail(name) {
+    const p = PREFECTURES.find((x) => x.name === name);
+    if (!p) return;
+    detail.innerHTML = `
+      <h3>${p.name} Prefecture</h3>
+      <dl class="detail-grid">
+        <div><dt>Capital</dt><dd>${p.capital}</dd></div>
+        <div><dt>Region</dt><dd>${p.region}</dd></div>
+        <div><dt>Population</dt><dd>${p.population.toFixed(2)} million (${p.share.toFixed(1)}% of Japan)</dd></div>
+        <div><dt>Density</dt><dd>${p.density.toLocaleString('en-US')} people per km²</dd></div>
+        <div><dt>Rank</dt><dd>#${PREFECTURES.indexOf(p) + 1} of 47 prefectures</dd></div>
+      </dl>
+      <p class="note">${p.name === 'Tokyo' ? 'Tokyo alone holds about 1 in 9 people in Japan — more than the ten smallest prefectures combined.' : p.name === 'Hokkaido' ? 'Hokkaido is Japan’s largest prefecture by area and its least dense of the top ten.' : p.name + ' is one of Japan’s ten most populous prefectures.'}</p>`;
+  }
+}
+
+export function renderEconomy() {
+  return `
+  <section class="page-head">
+    <p class="eyebrow">Economy</p>
+    <h1>A $4 trillion economy, growing slowly</h1>
+    <p class="lede">Japan is the world's fourth-largest economy, but real growth has averaged under 1% a year for a decade. Jobs are plentiful — unemployment is 2.5% — and prices, after decades of flatness, are rising again.</p>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>The decade in three series</h2>
+      <div class="toggle" role="group" aria-label="Choose an economic series">
+        <button type="button" class="toggle-btn active" data-econ="growth">GDP growth</button>
+        <button type="button" class="toggle-btn" data-econ="unemployment">Unemployment</button>
+        <button type="button" class="toggle-btn" data-econ="inflation">Inflation</button>
+      </div>
+    </div>
+    <canvas id="econ-chart" class="chart" height="280" aria-label="Economic series chart"></canvas>
+    <p class="chart-caption" id="econ-caption">Real GDP growth, % per year, 2015–2024. Source: Cabinet Office.</p>
+  </section>
+  <div class="two-col">
+    <section class="card">
+      <h2>What Japan makes and does</h2>
+      <canvas id="sector-bars" class="chart chart-short" height="130" aria-label="Sector shares"></canvas>
+      <ul class="bullets">
+        ${SECTORS.map((s) => `<li><strong>${s.name}</strong> — ${s.share.toFixed(1)}% of value added. ${s.note}.</li>`).join('')}
+      </ul>
+      <p class="note">Shares are approximate, 2024. Source: Cabinet Office national accounts.</p>
+    </section>
+    <section class="card">
+      <h2>Electricity, FY2023</h2>
+      <canvas id="energy-donut" class="chart chart-short" height="200" aria-label="Energy mix donut chart"></canvas>
+      <ul class="legend">
+        ${ENERGY_MIX.map((e) => `<li><span class="swatch" style="background:${e.colour}"></span>${e.source} — <strong>${e.share}%</strong></li>`).join('')}
+      </ul>
+      <p class="note">Fossil fuels still generate about 72% of electricity; renewables about 19%. Source: ANRE.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Trade in goods, 2024</h2>
+    <div class="trade-grid">
+      <div class="trade-box"><p class="trade-label">Exports</p><p class="trade-value">¥${TRADE_2024.exports.toFixed(1)}tn</p><p class="note">${TRADE_2024.topExports}</p></div>
+      <div class="trade-box"><p class="trade-label">Imports</p><p class="trade-value">¥${TRADE_2024.imports.toFixed(1)}tn</p><p class="note">${TRADE_2024.topImports}</p></div>
+      <div class="trade-box deficit"><p class="trade-label">Balance</p><p class="trade-value">¥${TRADE_2024.balance.toFixed(1)}tn</p><p class="note">A deficit for the fourth year running, driven by energy import costs.</p></div>
+    </div>
+    <p class="chart-caption">Source: Ministry of Finance trade statistics.</p>
+  </section>
+  <section class="card">
+    <h2>Economy in brief</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Indicator</th><th>Value</th><th>Year</th></tr></thead>
+      <tbody>${ECONOMY_FACTS.map((f) => `<tr><td>${f.label}</td><td class="num">${f.value}</td><td>${f.year}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="chart-caption">GDP figures: IMF World Economic Outlook, Oct 2025. Debt and policy rate: Ministry of Finance; Bank of Japan.</p>
+  </section>`;
+}
+
+const ECON_CHARTS = {
+  growth: { draw: () => drawBarChart('econ-chart', ECONOMY_SERIES.growth, {}), caption: 'Real GDP growth, % per year, 2015–2024. Source: Cabinet Office.' },
+  unemployment: { draw: () => drawLineChart('econ-chart', ECONOMY_SERIES.unemployment, {}), caption: 'Unemployment rate, annual average %, 2015–2024. Source: Statistics Bureau of Japan.' },
+  inflation: { draw: () => drawBarChart('econ-chart', ECONOMY_SERIES.inflation, { colour: '#c73e2c' }), caption: 'Consumer price inflation, % per year, 2015–2024. Source: Statistics Bureau of Japan.' },
+};
+
+export function mountEconomy() {
+  const buttons = document.querySelectorAll('#app [data-econ]');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.getAttribute('data-econ');
+      ECON_CHARTS[key].draw();
+      document.getElementById('econ-caption').textContent = ECON_CHARTS[key].caption;
+    });
+  });
+  ECON_CHARTS.growth.draw();
+  drawHorizontalBars('sector-bars', SECTORS.map((s) => ({ label: s.name, value: s.share, valueText: s.share.toFixed(1) + '%', colour: s.name.startsWith('Services') ? '#2e3a87' : s.name.startsWith('Industry') ? '#7a86c2' : '#c73e2c' })), { labelWidth: 210 });
+  drawDonut('energy-donut', ENERGY_MIX, '72% fossil');
+}
+
+export function renderSociety() {
+  const s = SOCIETY;
+  return `
+  <section class="page-head">
+    <p class="eyebrow">Society &amp; health</p>
+    <h1>Long lives, few births</h1>
+    <p class="lede">Japan lives longer than any other large country — 84.0 years at birth — and has fewer children than ever. In 2024, deaths outnumbered births by about 898,000.</p>
+  </section>
+  <section class="kpi-grid" aria-label="Society indicators">
+    <article class="kpi"><p class="kpi-label">Life expectancy</p><p class="kpi-value">${s.lifeExpectancy.total.toFixed(1)} yrs</p><p class="kpi-note">Men ${s.lifeExpectancy.men.toFixed(1)} · Women ${s.lifeExpectancy.women.toFixed(1)}</p><p class="kpi-source">Source: MHLW, 2024</p></article>
+    <article class="kpi"><p class="kpi-label">Fertility rate</p><p class="kpi-value">${s.fertility.toFixed(2)}</p><p class="kpi-note">Children per woman, 2024</p><p class="kpi-source">Source: MHLW</p></article>
+    <article class="kpi"><p class="kpi-label">Births, 2024</p><p class="kpi-value">${s.births.toLocaleString('en-US')}</p><p class="kpi-note">Lowest on record</p><p class="kpi-source">Source: MHLW vital statistics</p></article>
+    <article class="kpi"><p class="kpi-label">Deaths, 2024</p><p class="kpi-value">${s.deaths.toLocaleString('en-US')}</p><p class="kpi-note">Highest on record</p><p class="kpi-source">Source: MHLW vital statistics</p></article>
+    <article class="kpi"><p class="kpi-label">Natural change</p><p class="kpi-value">${s.naturalChange.toLocaleString('en-US')}</p><p class="kpi-note">Births minus deaths, 2024</p><p class="kpi-source">Source: MHLW</p></article>
+    <article class="kpi"><p class="kpi-label">Aged 65+</p><p class="kpi-value">${s.ageingRate.toFixed(1)}%</p><p class="kpi-note">Share of the population, 2024</p><p class="kpi-source">Source: Statistics Bureau</p></article>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Births against deaths</h2><span class="tag">people per year</span></div>
+    <canvas id="births-deaths" class="chart" height="260" aria-label="Births and deaths chart"></canvas>
+    <p class="chart-caption">Births (indigo) and deaths (vermilion) for selected years. The gap widened from about 285,000 in 2015 to about 898,000 in 2024. Source: MHLW vital statistics.</p>
+  </section>
+  <div class="two-col">
+    <section class="card">
+      <h2>Why births keep falling</h2>
+      <ul class="bullets">
+        <li><strong>Later marriage.</strong> The average age at first marriage is now about 31 for men and 29 for women, and about half of marriages in 2024 involved a partner over 30.</li>
+        <li><strong>Fewer marriages.</strong> Roughly 500,000 couples married in 2024, down from about 700,000 a year in the 1990s.</li>
+        <li><strong>Smaller families.</strong> The fertility rate of 1.20 is far below the 2.07 needed to hold the population steady without migration.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Reading notes</h2>
+      <ul class="bullets">
+        <li>Life expectancy is a period measure: it describes a newborn's prospects if today's death rates held for a whole lifetime.</li>
+        <li>Births and deaths here are vital-statistics counts for the calendar year, including Japanese nationals living abroad in some tallies — small differences between sources are normal.</li>
+        <li>Marriage and divorce figures are approximate 2024 counts from the same MHLW release.</li>
+      </ul>
+      <p class="note">Figures: MHLW, Annual Vital Statistics, 2024.</p>
+    </section>
+  </div>`;
+}
+
+export function mountSociety() {
+  const items = [];
+  for (const row of BIRTHS_DEATHS) {
+    items.push({ label: `Births ${row.year}`, value: row.births, valueText: row.births.toLocaleString('en-US'), colour: '#2e3a87' });
+    items.push({ label: `Deaths ${row.year}`, value: row.deaths, valueText: row.deaths.toLocaleString('en-US'), colour: '#c73e2c' });
+  }
+  drawHorizontalBars('births-deaths', items, { labelWidth: 120 });
+}
+
+export function renderData() {
+  return `
+  <section class="page-head">
+    <p class="eyebrow">Data &amp; sources</p>
+    <h1>Every table, in one place</h1>
+    <p class="lede">All the figures on this site, with their years and sources. Use the search box to filter every table at once.</p>
+  </section>
+  <section class="card">
+    <label class="filter-label big">Search all tables <input id="data-search" type="search" placeholder="Try “Tokyo”, “2024”, “trade” or “fertility”…" aria-label="Search all tables"></label>
+    <p class="note" id="data-count"></p>
+  </section>
+  <section class="card" data-table-block>
+    <h2>Population, 2010–2024 (millions)</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Year</th><th>Population (m)</th><th>Change on year before</th></tr></thead>
+      <tbody>${POPULATION_SERIES.map((p, i) => `<tr><td>${p.year}</td><td class="num">${p.value.toFixed(1)}</td><td class="num">${i === 0 ? '—' : (p.value - POPULATION_SERIES[i - 1].value).toFixed(1)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="chart-caption">Source: Statistics Bureau of Japan.</p>
+  </section>
+  <section class="card" data-table-block>
+    <h2>Top 10 prefectures, 2024</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Prefecture</th><th>Capital</th><th>Region</th><th>Population (m)</th><th>Share</th><th>Density / km²</th></tr></thead>
+      <tbody>${PREFECTURES.map((p) => `<tr><td>${p.name}</td><td>${p.capital}</td><td>${p.region}</td><td class="num">${p.population.toFixed(2)}</td><td class="num">${p.share.toFixed(1)}%</td><td class="num">${p.density.toLocaleString('en-US')}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="chart-caption">Source: Statistics Bureau of Japan; Geospatial Information Authority of Japan.</p>
+  </section>
+  <section class="card" data-table-block>
+    <h2>Economy in brief</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Indicator</th><th>Value</th><th>Year</th></tr></thead>
+      <tbody>${ECONOMY_FACTS.map((f) => `<tr><td>${f.label}</td><td class="num">${f.value}</td><td>${f.year}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="chart-caption">Source: IMF WEO Oct 2025; Cabinet Office; Ministry of Finance; Bank of Japan.</p>
+  </section>
+  <section class="card" data-table-block>
+    <h2>Births and deaths (selected years)</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Year</th><th>Births</th><th>Deaths</th><th>Natural change</th></tr></thead>
+      <tbody>${BIRTHS_DEATHS.map((r) => `<tr><td>${r.year}</td><td class="num">${r.births.toLocaleString('en-US')}</td><td class="num">${r.deaths.toLocaleString('en-US')}</td><td class="num">${(r.births - r.deaths).toLocaleString('en-US')}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="chart-caption">Source: MHLW vital statistics.</p>
+  </section>
+  <section class="card" data-table-block>
+    <h2>Sources</h2>
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Source</th><th>What it supplied</th><th>Site</th></tr></thead>
+      <tbody>${SOURCES.map((s) => `<tr><td>${s.name}</td><td>${s.what}</td><td>${s.url}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="note">Figures are rounded and approximate; where official releases revise a number, the latest release wins. See About for the method and the limits.</p>
+  </section>`;
+}
+
+export function mountData() {
+  const input = document.getElementById('data-search');
+  const count = document.getElementById('data-count');
+  const rows = Array.from(document.querySelectorAll('#app .data-table tbody tr'));
+  const blocks = Array.from(document.querySelectorAll('#app [data-table-block]'));
+  function apply() {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    rows.forEach((tr) => {
+      const hit = !q || tr.textContent.toLowerCase().includes(q);
+      tr.style.display = hit ? '' : 'none';
+      if (hit) shown += 1;
+    });
+    blocks.forEach((b) => {
+      const visible = Array.from(b.querySelectorAll('tbody tr')).some((tr) => tr.style.display !== 'none');
+      b.style.display = visible ? '' : 'none';
+    });
+    count.textContent = q ? `${shown} row${shown === 1 ? '' : 's'} match “${input.value.trim()}” across ${rows.length} rows.` : `${rows.length} rows across ${blocks.length} tables.`;
+  }
+  input.addEventListener('input', apply);
+  apply();
+}
+
+export function renderAbout() {
+  return `
+  <section class="page-head">
+    <p class="eyebrow">About</p>
+    <h1>How this site is made</h1>
+    <p class="lede">Japan in Figures is an independent, original reference site. It is not affiliated with any government agency, and it copies no other site's design, text or images.</p>
+  </section>
+  <section class="card">
+    <h2>Method</h2>
+    <ul class="bullets">
+      <li><strong>One country, one year at a time.</strong> Every figure carries its year; headline figures are for 2024 unless the label says otherwise.</li>
+      <li><strong>Official sources first.</strong> Population, prices and labour figures come from the Statistics Bureau of Japan; births, deaths and fertility from MHLW; trade from the Ministry of Finance; GDP from the IMF's October 2025 World Economic Outlook.</li>
+      <li><strong>Rounded on purpose.</strong> Figures are rounded to the precision a general reader needs — population to 0.1 million, prefectures to 0.01 million — and marked approximate where sources disagree in the last digit.</li>
+      <li><strong>Drawn, not fetched.</strong> Every chart is drawn in the browser from the site's own data files. The site makes no network requests and loads no library.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Limits — read before you quote</h2>
+    <ul class="bullets">
+      <li>Population figures are estimates as of 1 October each year; census years may revise them.</li>
+      <li>GDP per person is nominal and in US dollars, so exchange-rate moves change it even when nothing in Japan changes.</li>
+      <li>Prefecture populations and densities are 2024 estimates; densities use land area from the Geospatial Information Authority.</li>
+      <li>Energy shares are for fiscal year 2023 and are approximate; the mix changes as nuclear plants restart and renewables grow.</li>
+      <li>Marriage and divorce counts are rounded approximations from the same MHLW release as the births and deaths.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Using the figures</h2>
+    <p>Figures may be quoted with attribution to the source named beside them. For anything that matters — a report, a lesson, a business decision — check the source publication itself; this site is a starting point, not the record.</p>
+    <p class="note">Japan in Figures · Updated November 2026 · All data files live under app/; the site works offline.</p>
+  </section>`;
+}
+
+export function mountAbout() {}

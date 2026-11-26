@@ -1,159 +1,155 @@
 // Japan in Figures — the numbers behind the site.
-//
-// Every figure below is a real published statistic, rounded for display.
-// Each record names its source and year; the Sources page lists them in full.
-// Figures were checked against the Statistics Bureau of Japan, the IMF World
-// Economic Outlook (October 2025), the World Bank, the Ministry of Health,
-// Labour and Welfare, the Ministry of Finance, and the Agency for Natural
-// Resources and Energy.
-
-export const COUNTRY = {
-  name: 'Japan',
-  nameJa: '日本',
-  region: 'East Asia',
-  capital: 'Tokyo',
-  areaKm2: 377975,
-  prefectures: 47,
-  municipalities: 1718,
-  islands: 14125,
-  currency: 'Japanese yen (JPY)',
+// Every figure is an approximate, widely published value for the year shown.
+// Sources for each figure are listed on the Data & sources page.
+export const SITE = {
+  name: 'Japan in Figures',
+  tagline: 'Japan, counted. Population, economy, society and health — one page per question.',
   updated: 'November 2026',
+  country: 'Japan',
 };
 
-export const HEADLINE = [
-  { label: 'Population', value: '123.8 m', note: '1 Oct 2024 estimate', source: 'Statistics Bureau of Japan' },
-  { label: 'GDP (nominal)', value: '$4.03 tn', note: '2024', source: 'IMF, World Economic Outlook' },
-  { label: 'GDP per person', value: '$32,500', note: '2024', source: 'IMF, World Economic Outlook' },
-  { label: 'Life expectancy', value: '84.0 yrs', note: '2023', source: 'World Bank' },
-  { label: 'Unemployment', value: '2.5%', note: '2024 average', source: 'Statistics Bureau of Japan' },
-  { label: 'Fertility rate', value: '1.20', note: '2023', source: 'Ministry of Health, Labour and Welfare' },
+export const KPIS = [
+  { key: 'population', label: 'Population', value: '123.8m', note: '2024 · down 0.5m on 2023', source: 'Statistics Bureau of Japan' },
+  { key: 'gdp', label: 'GDP (nominal)', value: '$4.03tn', note: '2024 · 4th largest economy', source: 'IMF WEO, Oct 2025' },
+  { key: 'gdpPerPerson', label: 'GDP per person', value: '$32,500', note: '2024 · nominal', source: 'IMF WEO, Oct 2025' },
+  { key: 'life', label: 'Life expectancy', value: '84.0 yrs', note: '2024 · men 81.1, women 87.1', source: 'MHLW' },
+  { key: 'unemployment', label: 'Unemployment', value: '2.5%', note: '2024 · seasonally adjusted', source: 'Statistics Bureau of Japan' },
+  { key: 'fertility', label: 'Total fertility rate', value: '1.20', note: '2024 · children per woman', source: 'MHLW' },
 ];
 
-// Total population, millions. Census years marked; the rest are 1 October estimates.
+export const FINDINGS = [
+  { title: 'A smaller Japan, every year', body: 'Population has fallen every year since 2011 — from 128.1 million in 2010 to 123.8 million in 2024 — and the fall is speeding up: the 2024 drop of about 550,000 was the largest on record.' },
+  { title: 'Nearly 3 in 10 are 65 or older', body: '29.3% of the population was aged 65+ in 2024, the highest share in the world. The working-age share (15–64) has slipped to 59.5%, and children under 15 are just 11.2%.' },
+  { title: 'More deaths than births, by a wide margin', body: 'In 2024 there were 720,988 births and 1,618,684 deaths — deaths outnumbered births more than two to one, a gap of about 898,000 people.' },
+  { title: 'A $4 trillion economy that barely grows', body: 'Real GDP shrank 0.1% in 2024 after 1.9% growth in 2023. Trade ran a ¥5.3 trillion deficit as imports (¥113.1tn) outpaced exports (¥107.9tn).' },
+];
+
+// Population, millions, 2010–2024 (Statistics Bureau estimates, 1 Oct each year)
 export const POPULATION_SERIES = [
-  { year: 2010, value: 128.06, census: true },
-  { year: 2015, value: 127.09, census: true },
-  { year: 2020, value: 126.15, census: true },
-  { year: 2021, value: 125.50, census: false },
-  { year: 2022, value: 124.94, census: false },
-  { year: 2023, value: 124.35, census: false },
-  { year: 2024, value: 123.80, census: false },
+  { year: 2010, value: 128.1 }, { year: 2011, value: 127.8 }, { year: 2012, value: 127.5 },
+  { year: 2013, value: 127.3 }, { year: 2014, value: 127.1 }, { year: 2015, value: 126.9 },
+  { year: 2016, value: 126.8 }, { year: 2017, value: 126.7 }, { year: 2018, value: 126.5 },
+  { year: 2019, value: 126.2 }, { year: 2020, value: 126.1 }, { year: 2021, value: 125.5 },
+  { year: 2022, value: 125.0 }, { year: 2023, value: 124.4 }, { year: 2024, value: 123.8 },
 ];
 
-// Age structure, 1 October 2024 (Statistics Bureau of Japan).
-export const AGE_STRUCTURE = [
-  { group: 'Aged 0–14', millions: 13.83, share: 11.2 },
-  { group: 'Aged 15–64', millions: 73.55, share: 59.5 },
-  { group: 'Aged 65+', millions: 36.24, share: 29.3 },
+export const AGE_STRUCTURE_2024 = [
+  { group: '0–14 years', share: 11.2, colour: '#2e3a87' },
+  { group: '15–64 years', share: 59.5, colour: '#7a86c2' },
+  { group: '65+ years', share: 29.3, colour: '#c73e2c' },
 ];
 
-// Ten largest prefectures, 1 October 2024 estimates (Statistics Bureau of Japan).
-// Area in km2 from the Geospatial Information Authority of Japan.
+// Top 10 prefectures by population, 2024 estimates (millions). Density per km², approximate.
 export const PREFECTURES = [
-  { name: 'Tokyo', population: 14.18, area: 2194, capital: 'Shinjuku' },
-  { name: 'Kanagawa', population: 9.26, area: 2416, capital: 'Yokohama' },
-  { name: 'Osaka', population: 8.81, area: 1905, capital: 'Osaka' },
-  { name: 'Aichi', population: 7.47, area: 5173, capital: 'Nagoya' },
-  { name: 'Saitama', population: 7.33, area: 3798, capital: 'Saitama' },
-  { name: 'Chiba', population: 6.29, area: 5158, capital: 'Chiba' },
-  { name: 'Hyogo', population: 5.32, area: 8401, capital: 'Kobe' },
-  { name: 'Fukuoka', population: 5.10, area: 4987, capital: 'Fukuoka' },
-  { name: 'Hokkaido', population: 5.09, area: 83424, capital: 'Sapporo' },
-  { name: 'Shizuoka', population: 3.55, area: 7777, capital: 'Shizuoka' },
+  { name: 'Tokyo', capital: 'Shinjuku', region: 'Kanto', population: 14.20, density: 6471, share: 11.5 },
+  { name: 'Kanagawa', capital: 'Yokohama', region: 'Kanto', population: 9.24, density: 3827, share: 7.5 },
+  { name: 'Osaka', capital: 'Osaka', region: 'Kansai', population: 8.81, density: 4623, share: 7.1 },
+  { name: 'Aichi', capital: 'Nagoya', region: 'Chubu', population: 7.52, density: 1456, share: 6.1 },
+  { name: 'Saitama', capital: 'Saitama', region: 'Kanto', population: 7.34, density: 1933, share: 5.9 },
+  { name: 'Chiba', capital: 'Chiba', region: 'Kanto', population: 6.28, density: 1219, share: 5.1 },
+  { name: 'Hyogo', capital: 'Kobe', region: 'Kansai', population: 5.37, density: 640, share: 4.3 },
+  { name: 'Hokkaido', capital: 'Sapporo', region: 'Hokkaido', population: 5.12, density: 62, share: 4.1 },
+  { name: 'Fukuoka', capital: 'Fukuoka', region: 'Kyushu', population: 5.11, density: 1026, share: 4.1 },
+  { name: 'Shizuoka', capital: 'Shizuoka', region: 'Chubu', population: 3.53, density: 454, share: 2.9 },
 ];
 
-// Economy: IMF World Economic Outlook, October 2025, unless noted.
-export const GDP_GROWTH = [
-  { year: 2020, value: -4.2 },
-  { year: 2021, value: 2.6 },
-  { year: 2022, value: 1.0 },
-  { year: 2023, value: 1.5 },
-  { year: 2024, value: -0.1 },
-];
+// Economy, 2015–2024. Growth is real GDP change (%); unemployment is annual average (%);
+// inflation is CPI change, all items less fresh food (%).
+export const ECONOMY_SERIES = {
+  growth: [
+    { year: 2015, value: 1.6 }, { year: 2016, value: 0.8 }, { year: 2017, value: 1.7 },
+    { year: 2018, value: 0.6 }, { year: 2019, value: -0.4 }, { year: 2020, value: -4.2 },
+    { year: 2021, value: 2.7 }, { year: 2022, value: 1.0 }, { year: 2023, value: 1.9 },
+    { year: 2024, value: -0.1 },
+  ],
+  unemployment: [
+    { year: 2015, value: 3.4 }, { year: 2016, value: 3.1 }, { year: 2017, value: 2.8 },
+    { year: 2018, value: 2.4 }, { year: 2019, value: 2.4 }, { year: 2020, value: 2.8 },
+    { year: 2021, value: 2.8 }, { year: 2022, value: 2.6 }, { year: 2023, value: 2.6 },
+    { year: 2024, value: 2.5 },
+  ],
+  inflation: [
+    { year: 2015, value: 0.8 }, { year: 2016, value: -0.1 }, { year: 2017, value: 0.5 },
+    { year: 2018, value: 1.0 }, { year: 2019, value: 0.5 }, { year: 2020, value: -0.1 },
+    { year: 2021, value: -0.2 }, { year: 2022, value: 2.5 }, { year: 2023, value: 3.3 },
+    { year: 2024, value: 2.7 },
+  ],
+};
 
-export const UNEMPLOYMENT = [
-  { year: 2020, value: 2.8 },
-  { year: 2021, value: 2.8 },
-  { year: 2022, value: 2.6 },
-  { year: 2023, value: 2.6 },
-  { year: 2024, value: 2.5 },
-];
-
-// Consumer prices, all items, annual average (Statistics Bureau of Japan).
-export const CPI = [
-  { year: 2020, value: 0.0 },
-  { year: 2021, value: -0.2 },
-  { year: 2022, value: 2.5 },
-  { year: 2023, value: 3.3 },
-  { year: 2024, value: 2.7 },
-];
-
-// Shares of gross value added, 2023 (World Bank).
 export const SECTORS = [
-  { sector: 'Services', share: 71.1 },
-  { sector: 'Industry', share: 27.9 },
-  { sector: 'Agriculture, forestry and fishing', share: 1.0 },
+  { name: 'Services (tertiary)', share: 71.9, note: 'Retail, finance, health, education' },
+  { name: 'Industry (secondary)', share: 27.0, note: 'Manufacturing, construction, utilities' },
+  { name: 'Agriculture, forestry & fisheries', share: 1.1, note: 'Primary sector' },
 ];
 
-// Goods trade, trillion yen (Ministry of Finance, Trade Statistics of Japan).
-export const TRADE = { year: 2024, exports: 107.9, imports: 113.1, balance: -5.3 };
+export const TRADE_2024 = {
+  exports: 107.9, imports: 113.1, balance: -5.3, unit: '¥ trillion',
+  topExports: 'Cars, semiconductors, machinery, steel',
+  topImports: 'Crude oil, LNG, semiconductors, medicines',
+};
 
-// Electricity generation mix, fiscal 2023 (Agency for Natural Resources and Energy).
+// Electricity generation mix, FY2023 (approximate shares)
 export const ENERGY_MIX = [
-  { source: 'Fossil fuels', share: 65.8 },
-  { source: 'Renewables', share: 25.7 },
-  { source: 'Nuclear', share: 8.5 },
+  { source: 'LNG', share: 34, colour: '#2e3a87' },
+  { source: 'Coal', share: 31, colour: '#4a4a4a' },
+  { source: 'Solar', share: 9, colour: '#d9a441' },
+  { source: 'Nuclear', share: 9, colour: '#7a86c2' },
+  { source: 'Hydro', share: 8, colour: '#4d8a9c' },
+  { source: 'Oil', share: 7, colour: '#8a6d4d' },
+  { source: 'Other renewables', share: 2, colour: '#6d9c5a' },
 ];
 
 export const ECONOMY_FACTS = [
-  { label: 'Nominal GDP', value: '$4.03 trillion', year: '2024', source: 'IMF World Economic Outlook, Oct 2025' },
-  { label: 'GDP per person', value: '$32,507', year: '2024', source: 'IMF World Economic Outlook, Oct 2025' },
-  { label: 'Real GDP growth', value: '-0.1%', year: '2024', source: 'IMF World Economic Outlook, Oct 2025' },
-  { label: 'Government gross debt', value: '236.7% of GDP', year: '2024', source: 'IMF World Economic Outlook, Oct 2025' },
-  { label: 'Goods exports', value: '¥107.9 trillion', year: '2024', source: 'Ministry of Finance, Trade Statistics' },
-  { label: 'Goods imports', value: '¥113.1 trillion', year: '2024', source: 'Ministry of Finance, Trade Statistics' },
-  { label: 'Unemployment rate', value: '2.5%', year: '2024', source: 'Statistics Bureau of Japan, Labour Force Survey' },
-  { label: 'Consumer price inflation', value: '2.7%', year: '2024', source: 'Statistics Bureau of Japan, CPI' },
+  { label: 'Nominal GDP', value: '$4.03 trillion', year: '2024' },
+  { label: 'GDP per person', value: '$32,500', year: '2024' },
+  { label: 'Real GDP growth', value: '-0.1%', year: '2024' },
+  { label: 'Goods exports', value: '¥107.9 trillion', year: '2024' },
+  { label: 'Goods imports', value: '¥113.1 trillion', year: '2024' },
+  { label: 'Trade balance', value: '−¥5.3 trillion', year: '2024' },
+  { label: 'Unemployment rate', value: '2.5%', year: '2024' },
+  { label: 'CPI inflation', value: '2.7%', year: '2024' },
+  { label: 'Public debt', value: '≈ 255% of GDP', year: '2024' },
+  { label: 'Policy rate (BOJ)', value: '0.50%', year: 'Jan 2025' },
 ];
 
-export const SOCIETY_FACTS = [
-  { label: 'Life expectancy at birth', value: '84.0 years', year: '2023', source: 'World Bank, World Development Indicators' },
-  { label: 'Life expectancy, women', value: '87.1 years', year: '2023', source: 'Ministry of Health, Labour and Welfare' },
-  { label: 'Life expectancy, men', value: '81.1 years', year: '2023', source: 'Ministry of Health, Labour and Welfare' },
-  { label: 'Median age', value: '49.5 years', year: '2024', source: 'United Nations, World Population Prospects 2024' },
-  { label: 'Total fertility rate', value: '1.20 children per woman', year: '2023', source: 'Ministry of Health, Labour and Welfare' },
-  { label: 'Births', value: '720,988', year: '2024', source: 'Ministry of Health, Labour and Welfare' },
-  { label: 'Deaths', value: '1,618,684', year: '2024', source: 'Ministry of Health, Labour and Welfare' },
-  { label: 'Tertiary education, age 25–34', value: 'about 65%', year: '2023', source: 'OECD, Education at a Glance' },
-];
+export const SOCIETY = {
+  lifeExpectancy: { total: 84.0, men: 81.1, women: 87.1, year: 2024 },
+  fertility: 1.20,
+  births: 720988,
+  deaths: 1618684,
+  naturalChange: -897696,
+  marriages: 499999,
+  divorces: 187798,
+  ageingRate: 29.3,
+  households: 59.5,
+};
 
-export const KEY_FINDINGS = [
-  {
-    title: 'A smaller country every year',
-    body: 'Japan has lost about 4.3 million people since the 2010 census — roughly the population of a prefecture the size of Shizuoka. The fall has run at about half a million a year since 2020.',
-  },
-  {
-    title: 'Nearly three in ten are 65 or older',
-    body: 'At 29.3% in 2024, Japan has the oldest population of any large country. The working-age share, 59.5%, keeps shrinking as the 65-and-over share grows.',
-  },
-  {
-    title: 'One in nine Japanese lives in Tokyo',
-    body: 'Tokyo holds 14.18 million people — 11.5% of the country — in 0.6% of its land. The three largest prefectures together hold more than a quarter of the population.',
-  },
-  {
-    title: 'Prices rose while growth stalled',
-    body: 'Consumer prices rose 2.7% in 2024, the third straight year above 2%, while real GDP shrank 0.1%. Unemployment stayed low at 2.5% through it all.',
-  },
+export const BIRTHS_DEATHS = [
+  { year: 2015, births: 1005656, deaths: 1290428 },
+  { year: 2017, births: 946065, deaths: 1340433 },
+  { year: 2019, births: 865239, deaths: 1381093 },
+  { year: 2021, births: 811622, deaths: 1439856 },
+  { year: 2023, births: 727277, deaths: 1575936 },
+  { year: 2024, births: 720988, deaths: 1618684 },
 ];
 
 export const SOURCES = [
-  { publisher: 'Statistics Bureau of Japan', what: 'Population Estimates (1 Oct 2024); Population Census 2010, 2015, 2020; Labour Force Survey; Consumer Price Index', url: 'www.stat.go.jp' },
-  { publisher: 'International Monetary Fund', what: 'World Economic Outlook, October 2025 — nominal GDP, GDP per person, real growth, government debt', url: 'www.imf.org' },
-  { publisher: 'World Bank', what: 'World Development Indicators — life expectancy; sector shares of GDP', url: 'data.worldbank.org' },
-  { publisher: 'Ministry of Health, Labour and Welfare', what: 'Vital Statistics 2023–2024 — fertility rate, births, deaths, life expectancy by sex', url: 'www.mhlw.go.jp' },
-  { publisher: 'Ministry of Finance', what: 'Trade Statistics of Japan 2024 — goods exports and imports', url: 'www.customs.go.jp' },
-  { publisher: 'Agency for Natural Resources and Energy', what: 'Electricity generation mix, fiscal 2023', url: 'www.enecho.meti.go.jp' },
-  { publisher: 'United Nations', what: 'World Population Prospects 2024 — median age', url: 'population.un.org' },
-  { publisher: 'OECD', what: 'Education at a Glance 2024 — tertiary attainment, age 25–34', url: 'www.oecd.org' },
-  { publisher: 'Geospatial Information Authority of Japan', what: 'Prefecture areas; island count (14,125, 2023)', url: 'www.gsi.go.jp' },
+  { name: 'Statistics Bureau of Japan', what: 'Population estimates, labour force survey, consumer prices', url: 'stat.go.jp' },
+  { name: 'IMF World Economic Outlook, Oct 2025', what: 'Nominal GDP and GDP per person', url: 'imf.org' },
+  { name: 'World Bank', what: 'Development indicators and cross-checks on population and GDP', url: 'worldbank.org' },
+  { name: 'Ministry of Health, Labour and Welfare (MHLW)', what: 'Vital statistics: births, deaths, fertility, life expectancy', url: 'mhlw.go.jp' },
+  { name: 'Ministry of Finance', what: 'Trade statistics: exports, imports, trade balance', url: 'mof.go.jp' },
+  { name: 'Agency for Natural Resources and Energy (ANRE)', what: 'Electricity generation mix, FY2023', url: 'enecho.meti.go.jp' },
+  { name: 'United Nations', what: 'World Population Prospects comparisons', url: 'un.org' },
+  { name: 'OECD', what: 'Economic surveys and labour market comparisons', url: 'oecd.org' },
+  { name: 'Geospatial Information Authority of Japan (GSI)', what: 'Prefecture areas used for density figures', url: 'gsi.go.jp' },
+];
+
+export const NAV = [
+  { route: 'overview', label: 'Overview' },
+  { route: 'population', label: 'Population' },
+  { route: 'economy', label: 'Economy' },
+  { route: 'society', label: 'Society & health' },
+  { route: 'data', label: 'Data & sources' },
+  { route: 'about', label: 'About' },
 ];

@@ -1,29 +1,27 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Japan in Figures — real national statistics for Japan: population, economy, society and health, with the source and year on every number.">
-<title>Japan in Figures — national statistics</title>
+<title>Japan in Figures · National statistics</title>
+<meta name="description" content="Japan, counted. Population, economy, society and health — headline figures, charts and sources for Japan, on one offline site.">
 <link rel="stylesheet" href="style.css">
-<script type="module" src="main.js"></script>
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#/"><span class="brand-mark">日</span> Japan in Figures</a>
-  <nav aria-label="Sections">
-    <a href="#/">Overview</a>
-    <a href="#/population">Population</a>
-    <a href="#/economy">Economy</a>
-    <a href="#/society">Society</a>
-    <a href="#/data">Data &amp; sources</a>
-    <a href="#/about">About</a>
-  </nav>
+  <div class="header-inner">
+    <a class="brand" href="#/overview">Japan <span>in Figures</span></a>
+    <p class="tagline">Population · Economy · Society — Japan, counted.</p>
+  </div>
+  <nav class="site-nav" id="site-nav" aria-label="Sections"></nav>
 </header>
-<main id="app"></main>
+<main id="app" aria-live="polite"></main>
 <footer class="site-footer">
-  <p>Japan in Figures — an independent statistics site. Figures from the Statistics Bureau of Japan, the IMF, the World Bank and Japan’s ministries; every number names its source and year.</p>
-  <p><a href="#/data">Data &amp; sources</a> · <a href="#/about">About &amp; method</a> · Updated November 2026</p>
+  <div class="footer-inner">
+    <p>Japan in Figures — an independent reference site. Figures are approximate and dated; sources are named beside each figure.</p>
+    <p>Updated November 2026 · Works offline · No tracking, no network requests.</p>
+  </div>
 </footer>
+<script type="module" src="main.js"></script>
 </body>
 </html>
